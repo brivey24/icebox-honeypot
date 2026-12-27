@@ -1,0 +1,117 @@
+{
+  "tiers": [
+    {"id": "recruit", "name": "Recruit", "blurb": "Fully guided. Every command is explained \u2014 what it does and why an attacker runs it. Hints are always on."},
+    {"id": "operator", "name": "Operator", "blurb": "You get the mission and the goal. Work out the commands yourself, or reveal one hint at a time."},
+    {"id": "ghost", "name": "Ghost", "blurb": "Mission only. No commands, no hints. You get a grade when you log out."}
+  ],
+  "levels": [
+    {
+      "id": "r1",
+      "tier": "recruit",
+      "name": "First footprint",
+      "brief": "You just guessed the root password and you're in. Before touching anything, a smart attacker looks around. Do your recon.",
+      "objectives": [
+        {"id": "T1033", "text": "Find out which user you are"},
+        {"id": "T1082", "text": "Identify the machine"},
+        {"id": "T1083", "text": "Browse the admin's files"}
+      ],
+      "steps": [
+        {"cmd": "whoami", "does": "Prints the name of the account you're logged in as.", "why": "An attacker's very first question: am I a normal user, or root with full control? Here it says root, which means you can do anything."},
+        {"cmd": "uname -a", "does": "Prints the operating system, version and CPU type.", "why": "Tells the attacker what kind of box this is, so they know which exploits and tools might work on it."},
+        {"cmd": "ls -la /home/rinkadmin", "does": "Lists every file in the admin's home folder, hidden ones included.", "why": "Home folders are where people leave notes, keys and configs. This is where the valuable stuff usually hides."}
+      ]
+    },
+    {
+      "id": "r2",
+      "tier": "recruit",
+      "name": "Follow the breadcrumbs",
+      "brief": "People leave passwords lying around. Your job this level is to find every saved credential on the box, the way a real intruder would.",
+      "objectives": [
+        {"id": "T1552.003", "text": "Read the old command history"},
+        {"id": "T1552.001", "text": "Find a password saved in a file"},
+        {"id": "T1003.008", "text": "Grab the password hashes"}
+      ],
+      "steps": [
+        {"cmd": "cat /root/.bash_history", "does": "Shows the last commands root typed.", "why": "History files often contain passwords typed on the command line by mistake, or point to where the secrets live."},
+        {"cmd": "cat /var/www/html/config.php", "does": "Prints the website's config file.", "why": "Web apps store their database password here in plain text. This one is bait \u2014 if that password ever gets used, you know someone was inside."},
+        {"cmd": "cat /etc/shadow", "does": "Prints the file holding every account's password hash.", "why": "An attacker copies these hashes and cracks them offline, at their own pace, to get the real passwords."}
+      ]
+    },
+    {
+      "id": "r3",
+      "tier": "recruit",
+      "name": "Move in, then vanish",
+      "brief": "An attacker wants to come back later and not be noticed. This level: leave yourself a way back in, then cover your tracks.",
+      "objectives": [
+        {"id": "T1098.004", "text": "Plant a back door key"},
+        {"id": "T1053.003", "text": "Check the scheduled jobs"},
+        {"id": "T1070.003", "text": "Wipe your command history"}
+      ],
+      "steps": [
+        {"cmd": "echo ssh-ed25519 AAAAFAKEKEY attacker >> /root/.ssh/authorized_keys", "does": "Adds an SSH key to root's trusted list.", "why": "Now the attacker can log back in with their key even after the password is changed. This is how they stay in."},
+        {"cmd": "crontab -l", "does": "Lists jobs scheduled to run automatically.", "why": "Attackers add cron jobs so their tools restart on their own. First they check what's already there."},
+        {"cmd": "history -c", "does": "Clears the list of commands you typed this session.", "why": "They're trying to erase the evidence. Notice that your defender log on the right still has everything \u2014 that's the whole point of a honeypot."}
+      ]
+    },
+    {
+      "id": "o1",
+      "tier": "operator",
+      "name": "Quiet recon",
+      "brief": "Mission: map this machine without raising alarms. Learn who you are, what the box is, what's running on it, and how it talks to the network. Hit four different recon techniques.",
+      "objectives": [
+        {"id": "T1033", "text": "Who are you on this box?"},
+        {"id": "T1082", "text": "What is the machine?"},
+        {"id": "T1057", "text": "What's running?"},
+        {"id": "T1049", "text": "What network connections are open?"}
+      ],
+      "reveal": [
+        {"cmd": "id", "note": "Shows your user and groups."},
+        {"cmd": "uname -a", "note": "Shows the OS and kernel."},
+        {"cmd": "ps", "note": "Lists running programs."},
+        {"cmd": "netstat", "note": "Lists open network connections and ports."}
+      ]
+    },
+    {
+      "id": "o2",
+      "tier": "operator",
+      "name": "Grab the keys",
+      "brief": "Mission: this ice rink runs a ticketing site. Find the three places a password or hash is sitting on this box and read each one.",
+      "objectives": [
+        {"id": "T1552.003", "text": "A password typed into the shell before"},
+        {"id": "T1552.001", "text": "A password saved in an app's config"},
+        {"id": "T1003.008", "text": "The system's password hashes"}
+      ],
+      "reveal": [
+        {"cmd": "cat /root/.bash_history", "note": "Old commands often leak secrets."},
+        {"cmd": "cat /var/www/html/config.php", "note": "Web apps keep DB passwords here. The admin's notes in /home/rinkadmin point at it."},
+        {"cmd": "cat /etc/shadow", "note": "Every account's password hash."}
+      ]
+    },
+    {
+      "id": "g1",
+      "tier": "ghost",
+      "name": "Full compromise",
+      "brief": "Mission: get in, learn the box, steal a stored credential, bring in your own tool, leave a way back in, and wipe your history. No hints. Log out (type exit) when you're done to get graded.",
+      "objectives": [
+        {"id": "T1082", "text": "Recon the machine"},
+        {"id": "T1552.001", "text": "Steal a saved credential"},
+        {"id": "T1105", "text": "Download your own tool"},
+        {"id": "T1098.004", "text": "Plant persistence"},
+        {"id": "T1070.003", "text": "Cover your tracks"}
+      ]
+    },
+    {
+      "id": "g2",
+      "tier": "ghost",
+      "name": "Smash and grab",
+      "brief": "Mission: steal the ticketing database password and leave a back door \u2014 but stay quiet. Do NOT trip the 'Do damage' stage: no mining, no deleting anything. Log out to get graded.",
+      "objectives": [
+        {"id": "T1552.001", "text": "Steal the ticketing DB credential"},
+        {"id": "T1098.004", "text": "Leave a back door"}
+      ],
+      "forbid": [
+        {"stage": "Do damage", "text": "Stay quiet \u2014 don't trip any 'Do damage' move (no mining, no rm, no wiping)."}
+      ]
+    }
+  ]
+}

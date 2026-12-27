@@ -1,0 +1,15 @@
+[server]
+port = 8000            # open http://localhost:8000
+# There is no "host" setting on purpose. The practice version only answers this computer.
+
+[opus]
+enabled = false        # change to true after you put your key in .env
+model = "claude-opus-5-6"
+effort = "low"         # low = less thinking, so faster and cheaper
+max_tokens = 1500      # the most Opus can write per answer, thinking included
+budget_usd = 1.00      # hard stop: total spending allowed, ever, for this database
+max_calls_per_session = 25
+
+# Dollars per million tokens. From Anthropic's pricing page, checked 26 Dec 2026.
+price_in = 4.00
+price_out = 20.00

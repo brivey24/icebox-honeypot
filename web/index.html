@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Icebox honeypot</title>
+<meta name="claude:search" content="A practice cybersecurity honeypot and training game. The player acts as a hacker in a fake Linux terminal belonging to a made-up ice rink, across missions at three difficulty tiers (Recruit, Operator, Ghost). Each command is labeled with MITRE ATT&CK techniques, drawn on a world map, tracked against mission objectives, and saved as a replay with an incident report. Blue, white and red ice rink look. Also a hacking simulator or attack-map trainer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700&family=Instrument+Sans:wght@400;600&family=JetBrains+Mono&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#071a3d);--ink:light-dark(#0c1c3a,#eaf2ff);--soft:light-dark(#4a5a78,#b3c4e4);--line:light-dark(#c9d5e8,#28447a);--card:light-dark(#f3f7ff,#0c2552);--red:light-dark(#c4112f,#ff6b7f);--green:light-dark(#0b7a3d,#49d088);--fill:#c4112f;--blue:#0b3f9c;--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Saira Condensed","Arial Narrow",sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5vw,50px)}h2{font-size:34px}h3{font-size:22px}p{margin:0;max-width:68ch}
+.band{padding:clamp(24px,3.5vw,48px) max(16px,calc((100% - 1240px)/2))}
+button,select,input{font:inherit;color:inherit}
+button,select{min-height:44px;border-radius:6px;padding:8px 16px;border:2px solid currentColor;background:transparent;cursor:pointer;font-weight:600}
+button.go{background:var(--fill);border-color:var(--fill);color:#fff}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+code{font:14px var(--mono);overflow-wrap:anywhere}[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.rink{background:var(--blue);color:#fff}
+.head{display:flex;flex-wrap:wrap;gap:10px 32px;align-items:end;justify-content:space-between;margin-bottom:20px}
+.head p{flex:1 1 340px}
+.play{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px}
+.term{background:#050d1f;border-radius:8px;height:460px;display:flex;flex-direction:column;overflow:hidden;font:14px/1.5 var(--mono)}
+#screen{flex:1;overflow:auto;padding:14px 16px;white-space:pre-wrap;overflow-wrap:anywhere}
+#screen b{color:#8fc1ff;font-weight:400}#screen i{color:#ff9aa8;font-style:normal}#screen u{color:#8ff0b0;text-decoration:none}
+.term form{display:flex;gap:8px;padding:10px;border-top:1px solid #24365c;align-items:center;flex-wrap:wrap}
+.term label{color:#8fc1ff}.term input{flex:1 1 120px;background:#0d1a35;border:1px solid #38507f;border-radius:5px;color:#fff;padding:8px 10px;min-height:44px;font:16px var(--mono)}
+.map{display:flex;flex-direction:column;gap:12px}.map svg{width:100%;flex:1;display:block;min-height:200px}
+.map .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.map option{color:#000}
+.arc{fill:none;stroke:#fff;stroke-width:3;stroke-dasharray:1;animation:shoot 1.2s ease-out}
+@keyframes shoot{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.stages{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:20px}
+.stages span{padding:10px 8px;border-radius:5px;background:#082f77;font-weight:600;font-size:15px;line-height:1.2}
+.stages .on{background:var(--fill)}
+@media(max-width:860px){.play{grid-template-columns:minmax(0,1fr)}.term{height:380px}.stages{grid-template-columns:repeat(2,minmax(0,1fr))}.term label{flex:1 0 100%}}
+</style>
+<section class="band rink">
+  <div class="head"><h1>Break into the ice rink</h1>
+    <p>You're the hacker. This server is fake, the rink is made up, and nothing you type is really run. Pick a mission below. <span id="mode"></span></p></div>
+  <div class="play">
+    <div class="term"><div id="screen" role="log" aria-live="polite" tabindex="0" aria-label="Terminal"></div>
+      <form id="form" autocomplete="off"><label for="line" id="prompt">root password:</label>
+        <input id="line" name="line" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button class="go">Enter</button></form></div>
+    <div class="map"><svg id="map" viewBox="0 0 1000 390" role="img" aria-label="World map showing where the pretend attack comes from"></svg>
+      <div class="row"><label for="city">Pretend I'm in</label><select id="city"></select>
+        <button id="stop" hidden>Stop replay</button><button id="again">Restart mission</button></div></div>
+  </div>
+  <div class="stages" id="stages" aria-label="Attack stages reached"></div>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px)}
+.tiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0 8px}
+.tier{border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--card)}
+.tier h3{font-size:19px}.tier small{display:block;color:var(--soft);font-size:14px;margin:4px 0 10px}
+.tier .lvlbtn{display:block;width:100%;text-align:left;margin-top:6px;padding:8px 12px;font-weight:600;border-color:var(--line)}
+.tier .lvlbtn[aria-pressed=true]{background:var(--fill);border-color:var(--fill);color:#fff}
+#levelPanel{margin-top:18px}#levelPanel .brief{color:var(--soft);margin:6px 0 14px}
+ul.objs,ol.plan{list-style:none;margin:10px 0 0;padding:0}
+.objs li{padding:8px 0;display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;align-items:start}
+.objs .tick{width:22px;height:22px;border:2px solid var(--soft);border-radius:50%;margin-top:1px}.objs .done .tick{background:var(--green);border-color:var(--green)}
+.objs .done{color:var(--soft)}
+.plan li{padding:14px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:start}
+.plan h4{margin:0;font:600 16px "Instrument Sans",sans-serif}.plan small{display:block;font-size:15px;color:var(--soft);margin-top:4px}
+.plan small b{color:var(--ink);font-weight:600}
+.status{margin-top:16px;padding:14px 16px;border-radius:8px;border:2px solid var(--green);background:color-mix(in srgb,var(--green) 12%,transparent);font-weight:600}
+.status.warn{border-color:var(--red);background:color-mix(in srgb,var(--fill) 12%,transparent)}
+.status .bar{margin-top:10px;display:flex;gap:10px;flex-wrap:wrap}
+.log{max-height:620px;overflow:auto}.log li{padding:12px 0;border-top:1px solid var(--line)}.log strong{color:var(--red)}.log small{display:block;font-size:15px;color:var(--soft)}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}.tiers{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band two">
+  <div><h2>Pick a mission</h2>
+    <div class="tiers" id="tiers"></div>
+    <div id="levelPanel"></div></div>
+  <div><h2>What the defender sees</h2>
+    <p id="quiet" style="margin-top:16px;color:var(--soft)">Nothing yet. Your first move shows up here with its MITRE ATT&amp;CK number, the code security teams use for each hacker trick.</p>
+    <ul class="log" id="log"></ul></div>
+</section>
+
+<style>
+.red{background:var(--fill);color:#fff}.reps{display:flex;gap:12px;overflow-x:auto;padding:18px 3px 8px}
+.reps button{flex:0 0 230px;text-align:left;background:#fff;color:#0c1c3a;border-color:#fff;font-weight:400;padding:14px}
+.reps b{display:block;font:700 22px/1.1 "Saira Condensed","Arial Narrow",sans-serif}.reps [aria-pressed=true]{background:#0c1c3a;color:#fff;border-color:#fff}
+#report{margin-top:16px;display:grid;gap:14px}#report p{white-space:pre-wrap}
+#report .bar{display:flex;gap:10px;flex-wrap:wrap}
+</style>
+<section class="band red"><h2>Replays and incident reports</h2><p style="margin-top:8px">Pick one to read what happened, or watch it play back in the terminal. Any marked Sample are made up.</p>
+  <div class="reps" id="reps"></div><div id="report"></div></section>
+
+<script src="engine.js"></script>
+<script>
+(async () => {
+const $ = id => document.getElementById(id);
+const el = (tag, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; e.className = cls; return e; };
+const get = async f => (await fetch(f)).json();
+const [world, rules, samples, cities, land, levelData] = await Promise.all(['world.json', 'rules.json', 'samples.json', 'cities.json', 'land.json', 'levels.json'].map(get));
+const HOME = [39, -77.5];
+
+// ---- Two backends with the same three functions. Server: Python + SQLite + Opus. Page: everything in this tab.
+let status = null;
+try { const s = await get('api/status'); if (s.app === 'icebox') status = s; } catch {}
+const post = async (path, body) => (await fetch('api/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json();
+const KEY = 'icebox-sessions';
+let local = []; try { local = JSON.parse(localStorage.getItem(KEY)) || []; } catch {}
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(local.slice(0, 20))); } catch {} };
+let shell, record;
+const server = { login: (password, city) => post('login', { username: 'root', password, city }), command: (id, command) => post('command', { id, command }), end: id => post('end', { id }), sessions: () => get('api/sessions') };
+const page = {
+  async login(password, city) {
+    if (!world.weak_passwords.includes(password)) return { ok: false };
+    shell = new Icebox.FakeShell(world); record = { id: 's' + Date.now(), city, password, started: Date.now() / 1000, events: [] };
+    local.unshift(record); keep(); return { ok: true, id: record.id, motd: world.motd, cwd: shell.cwd };
+  },
+  async command(id, command) {
+    const cwd = shell.cwd, output = shell.run(command), labels = Icebox.classify(rules, command);
+    record.events.push({ cwd, command, output, labels }); keep();
+    return { output, cwd: shell.cwd, labels, closed: shell.closed };
+  },
+  async end() {}, sessions: async () => local
+};
+const api = status ? server : page;
+const sampleSessions = samples.map(s => { const sh = new Icebox.FakeShell(world);
+  return { ...s, sample: true, events: s.commands.map(command => { const cwd = sh.cwd; return { cwd, command, output: sh.run(command), labels: Icebox.classify(rules, command) }; }) }; });
+
+function showMode() {
+  $('mode').textContent = !status ? 'This online demo uses scripted replies and saves only in your browser.'
+    : status.opus ? `Opus is answering the unusual commands. Spent $${status.spent.toFixed(3)} of $${status.budget.toFixed(2)}.${status.last_error ? ' Last problem: ' + status.last_error + '.' : ''}`
+    : `Opus is off (${status.why_off}), so replies are scripted and free.`;
+}
+showMode();
+
+// ---- Map
+const xy = ([lat, lon]) => [(lon + 180) / 360 * 1000, (82 - lat) / 360 * 1000];
+const svg = (tag, a) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in a) e.setAttribute(k, a[k]); return e; };
+const [hx, hy] = xy(HOME), attack = svg('g', {});
+$('map').append(svg('path', { d: land.path, fill: '#6f9be8' }), attack, svg('circle', { cx: hx, cy: hy, r: 9, fill: '#fff' }));
+const tag = (x, y, text) => { const t = svg('text', { x: Math.min(Math.max(x, 60), 940), y, fill: '#fff', stroke: '#0b3f9c', 'stroke-width': 7, 'paint-order': 'stroke', 'text-anchor': 'middle', 'font-size': 26, 'font-weight': 600 }); t.textContent = text; return t; };
+function drawAttack(city, shot) {
+  const [x, y] = xy(cities[city]); attack.replaceChildren();
+  if (shot) attack.append(svg('path', { class: 'arc', pathLength: 1, d: `M${x} ${y}Q${(x + hx) / 2} ${Math.min(y, hy) - 90} ${hx} ${hy}` }));
+  attack.append(svg('circle', { cx: x, cy: y, r: 10, fill: '#c4112f', stroke: '#fff', 'stroke-width': 3 }), tag(x, y + 38, city), tag(hx + 78, hy + 9, 'Fake rink'));
+}
+for (const c in cities) $('city').append(el('option', c));
+$('city').onchange = () => { if (!sid && !replaying) drawAttack($('city').value); };
+
+// ---- Terminal, stages and log
+let sid = null, cwd = '/root', busy = false, replaying = 0, reached = new Set(), reachedIds = new Set(), typed = [], at = 0;
+const print = (text, tagName = 'span') => { if (text === '') return; $('screen').append(el(tagName, text + '\n')); $('screen').scrollTop = 1e9; };
+const promptText = (d = cwd) => `root@icebox-01:${d === '/root' ? '~' : d}#`;
+const setPrompt = t => { $('prompt').textContent = t; };
+const drawStages = () => $('stages').replaceChildren(...rules.stages.map(s => el('span', s, reached.has(s) ? 'on' : '')));
+function logMove(command, labels) {
+  $('quiet').hidden = true; const li = el('li'); li.append(el('code', command));
+  if (!labels.length) li.append(el('small', 'No rule matched this one.'));
+  for (const l of labels) { reached.add(l.stage); reachedIds.add(l.id); const s = el('small'); s.append(el('strong', l.stage), ` \u00b7 ${l.id} ${l.name}. ${l.why}`); li.append(s); }
+  $('log').prepend(li); drawStages(); evaluate();
+}
+const loginMove = (password, city) => { drawAttack(city, true); logMove(`login root / ${password}`, [{ stage: 'Break in', id: 'T1110.001', name: 'Password Guessing', why: 'Guessing common passwords until one works.' }]); };
+function reset(message) {
+  sid = null; cwd = '/root'; reached = new Set(); reachedIds = new Set(); $('screen').textContent = ''; $('log').textContent = ''; $('quiet').hidden = false;
+  drawStages(); drawAttack($('city').value); setPrompt('root password:'); hintsShown = 0; renderPanel(); if (message) print(message);
+}
+const hello = 'ssh root@icebox-01\nGuess the root password. It is a really common one. Try 123456.\nNever type a real password of yours here.\n';
+
+$('form').onsubmit = async e => {
+  e.preventDefault(); const line = $('line').value.trim(); if (!line || busy || replaying) return;
+  busy = true; $('line').value = ''; $('line').placeholder = 'thinking...';
+  try {
+    if (!sid) {
+      print('root password: ' + line, 'b'); const r = await api.login(line, $('city').value);
+      if (!r.ok) print('Permission denied, please try again.', 'i');
+      else { sid = r.id; cwd = r.cwd; print(r.motd + '\n'); setPrompt(promptText()); loginMove(line, $('city').value); refresh(); }
+    } else {
+      typed.push(line); at = typed.length; print(promptText() + ' ' + line, 'b');
+      const r = await api.command(sid, line);
+      if (r.error) { print(r.error, 'i'); sid = null; setPrompt('root password:'); }
+      else {
+        if (line === 'clear') $('screen').textContent = '';
+        print(r.output); cwd = r.cwd; logMove(line, r.labels); setPrompt(promptText());
+        if (r.closed) { gradeOnExit(); const done = sid; sid = null; setPrompt('root password:'); await refresh(done); }
+        if (status) { status = await get('api/status'); showMode(); }
+      }
+    }
+  } catch { print('Lost contact with the honeypot. Is run.py still running?', 'i'); }
+  busy = false; $('line').placeholder = '';
+};
+$('line').onkeydown = e => {
+  if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown' || !sid) return;
+  e.preventDefault(); at = Math.max(0, Math.min(typed.length, at + (e.key === 'ArrowUp' ? -1 : 1))); $('line').value = typed[at] || '';
+};
+async function finish() { if (sid) { const done = sid; sid = null; await api.end(done).catch(() => {}); await refresh(done); } }
+$('again').onclick = async () => { if (busy) return; replaying = 0; $('stop').hidden = true; await finish(); reset(hello); $('line').focus(); };
+
+// ---- Missions (levels)
+let level = null, hintsShown = 0, graded = false;
+const flat = levelData.levels;
+const next = () => { const i = flat.indexOf(level); return i >= 0 && i + 1 < flat.length ? flat[i + 1] : null; };
+const fill = cmd => { if (replaying) return; if (!sid) { print('Guess the password first (try 123456).', 'i'); return; } $('line').value = cmd; $('line').focus(); $('form').scrollIntoView({ block: 'center' }); };
+
+function renderTiers() {
+  $('tiers').replaceChildren(...levelData.tiers.map(t => {
+    const box = el('div', '', 'tier'); box.append(el('h3', t.name), el('small', t.blurb));
+    flat.filter(l => l.tier === t.id).forEach(l => {
+      const b = el('button', l.name, 'lvlbtn'); b.type = 'button'; b.setAttribute('aria-pressed', level && level.id === l.id);
+      b.onclick = () => { if (busy || replaying) return; level = l; hintsShown = 0; graded = false; reset(hello); renderTiers(); $('form').scrollIntoView({ block: 'center' }); $('line').focus(); };
+      box.append(b);
+    });
+    return box;
+  }));
+}
+function renderPanel() {
+  const p = $('levelPanel'); p.replaceChildren();
+  if (!level) { p.append(el('p', 'Choose a mission above to get objectives. Recruit missions explain every command; Ghost missions give you nothing but the goal.', 'brief')); return; }
+  p.append(el('h3', `${level.name}`), el('p', level.brief, 'brief'));
+  const objs = el('ul', '', 'objs'); p.append(objs);
+  const body = el('div'); p.append(body);
+  if (level.tier === 'recruit') {
+    const plan = el('ol', '', 'plan');
+    level.steps.forEach(s => {
+      const li = el('li'), d = el('div'); d.append(el('h4', s.cmd.length > 46 ? s.cmd.slice(0, 44) + '\u2026' : s.cmd));
+      const small = el('small'); small.append(el('b', 'Does: '), s.does + ' '); const w = el('small'); w.append(el('b', 'Why: '), s.why);
+      d.append(small, w); const use = el('button', 'Use'); use.type = 'button'; use.onclick = () => fill(s.cmd);
+      li.append(d, use); plan.append(li);
+    });
+    body.append(plan);
+  } else if (level.tier === 'operator') {
+    const hintBox = el('div'); const hintBtn = el('button', 'Reveal a hint'); hintBtn.type = 'button';
+    const redraw = box => { box.replaceChildren(); level.reveal.slice(0, hintsShown).forEach(h => {
+      const row = el('div'); row.style.cssText = 'padding:10px 0;border-top:1px solid var(--line)';
+      const c = el('code', h.cmd); const n = el('small'); n.style.color = 'var(--soft)'; n.style.display = 'block'; n.textContent = h.note;
+      const u = el('button', 'Use'); u.type = 'button'; u.style.marginTop = '6px'; u.onclick = () => fill(h.cmd);
+      row.append(c, n, u); box.append(row); });
+      hintBtn.disabled = hintsShown >= level.reveal.length; hintBtn.textContent = hintsShown ? `Reveal another hint (${hintsShown}/${level.reveal.length} shown)` : 'Reveal a hint'; };
+    hintBtn.onclick = () => { if (hintsShown < level.reveal.length) { hintsShown++; redraw(hintBox); } };
+    body.append(el('p', 'Try it on your own first. Stuck? Reveal one hint at a time.', 'brief'), hintBtn, hintBox);
+    redraw(hintBox);
+  } else {
+    body.append(el('p', 'No hints on this one. Type exit when you think you\u2019re done, and you\u2019ll get graded.', 'brief'));
+    (level.forbid || []).forEach(f => { const w = el('p', '\u26a0 ' + f.text, 'brief'); w.style.color = 'var(--red)'; body.append(w); });
+  }
+  p.append(el('div', '', '')); evaluate();
+}
+function evaluate() {
+  if (!level) return;
+  const objs = $('levelPanel').querySelector('.objs'); if (!objs) return;
+  const met = o => reachedIds.has(o.id);
+  objs.replaceChildren(...level.objectives.map(o => { const li = el('li', '', met(o) ? 'done' : ''); li.append(el('span', '', 'tick'), el('span', o.text)); return li; }));
+  const old = $('levelPanel').querySelector('.status'); if (old) old.remove();
+  const allMet = level.objectives.every(met), tripped = (level.forbid || []).some(f => reached.has(f.stage));
+  if (allMet && level.tier !== 'ghost') {
+    const s = el('div', '', 'status'); s.append(el('div', tripped ? 'Objectives done \u2014 but you tripped a stage you were told to avoid.' : 'Mission complete. Nicely done.'));
+    const nx = next(); if (nx) { const bar = el('div', '', 'bar'); const b = el('button', 'Next mission: ' + nx.name); b.type = 'button'; b.onclick = () => { level = nx; hintsShown = 0; graded = false; reset(hello); renderTiers(); $('form').scrollIntoView({ block: 'center' }); $('line').focus(); }; bar.append(b); s.append(bar); }
+    if (tripped) s.classList.add('warn'); $('levelPanel').append(s);
+  }
+}
+function gradeOnExit() {
+  if (!level || graded) return; graded = true;
+  const met = o => reachedIds.has(o.id), got = level.objectives.filter(met).length, total = level.objectives.length;
+  const tripped = (level.forbid || []).some(f => reached.has(f.stage));
+  const old = $('levelPanel').querySelector('.status'); if (old) old.remove();
+  const s = el('div', '', 'status'); const pass = got === total && !tripped;
+  let line = `Grade: ${got} of ${total} objectives.`;
+  if (tripped) line += ' You tripped the alarm you were told to avoid \u2014 a defender would have caught you.';
+  else if (pass) line += ' Clean run. Mission complete.';
+  else line += ' Log back in and finish the rest.';
+  s.append(el('div', line)); if (!pass) s.classList.add('warn'); $('levelPanel').append(s);
+  print('\n' + line, pass ? 'u' : 'i');
+}
+
+// ---- Replays and reports
+let all = [], picked = null;
+async function refresh(pick) {
+  all = [...(await api.sessions()).filter(s => s.id !== sid), ...sampleSessions]; if (pick) picked = pick; if (!all.some(s => s.id === picked)) picked = all[0].id;
+  $('reps').replaceChildren(...all.map(s => { const b = el('button'); b.setAttribute('aria-pressed', s.id === picked);
+    b.append(el('b', s.city), `${s.sample ? 'Sample' : new Date(s.started * 1000).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} \u00b7 ${s.events.length} command${s.events.length === 1 ? '' : 's'}`);
+    b.onclick = () => { picked = s.id; refresh(); }; return b; }));
+  drawReport(all.find(s => s.id === picked));
+}
+function drawReport(s) {
+  const by = {}; s.events.forEach(e => e.labels.forEach(l => (by[l.stage] ??= new Map()).set(l.id, l)));
+  const hit = rules.stages.filter(x => by[x]), rep = $('report'), bar = el('div', '', 'bar'), watch = el('button', 'Watch replay');
+  watch.onclick = () => replay(s); watch.disabled = !s.events.length; bar.append(watch);
+  rep.replaceChildren(el('h3', `Incident report: ${s.city}`), el('p', `Got in as root with the password "${s.password}" and typed ${s.events.length} command${s.events.length === 1 ? '' : 's'}.`));
+  if (s.report) rep.append(el('h3', 'Written by Opus 5.6'), el('p', s.report));
+  hit.forEach(x => rep.append(el('p', `${x}: ${[...by[x].values()].map(l => `${l.name} (${l.id})`).join(', ')}`)));
+  const fix = by['Do damage'] ? 'It reached the damage stage. On a real server, wipe and rebuild it, because you can no longer trust anything on it.' : by['Stay in'] ? 'It left itself a way back in. On a real server, remove any new accounts and keys, then rebuild it.' : by['Steal logins'] ? 'Logins were exposed. On a real server, change every password that was on it.' : 'It stopped early. On a real server, turn off password logins and use keys.';
+  rep.append(el('p', 'What to do: ' + fix), bar);
+}
+async function replay(s) {
+  if (busy) return; const run = Date.now(); replaying = 0; await finish(); picked = s.id; await refresh();
+  reset(); replaying = run; $('stop').hidden = false; $('line').disabled = true; $('screen').scrollIntoView({ block: 'center' });
+  const wait = ms => new Promise(r => setTimeout(r, ms)), over = () => replaying !== run;
+  print(`Replay: ${s.city}\nroot password: ${s.password}\n`, 'i'); loginMove(s.password, s.city); await wait(1200);
+  for (const e of s.events) { if (over()) break; setPrompt(promptText(e.cwd)); print(promptText(e.cwd) + ' ' + e.command, 'b'); await wait(500); if (over()) break; print(e.output); logMove(e.command, e.labels); await wait(1100); }
+  if (!over()) { print('\nEnd of replay. Press Restart mission to play.', 'i'); replaying = 0; $('stop').hidden = true; setPrompt('root password:'); }
+  if (!replaying) $('line').disabled = false;
+}
+$('stop').onclick = () => { replaying = 0; $('stop').hidden = true; $('line').disabled = false; reset(hello); };
+
+// ---- Boot
+level = flat[0];
+renderTiers(); reset(hello); await refresh();
+})().catch(e => { document.getElementById('screen').textContent = 'The page could not load its files. Start it with: python run.py'; console.error(e); });
+</script></body></html>

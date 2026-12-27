@@ -1,0 +1,25 @@
+{
+  "stages": ["Break in", "Look around", "Steal logins", "Bring in tools", "Stay in", "Hide", "Do damage"],
+  "rules": [
+    {"stage": "Look around", "id": "T1082", "name": "System Information Discovery", "re": "\\b(uname|hostname|uptime|lscpu|nproc|df|free)\\b|/etc/os-release|/proc/cpuinfo", "why": "Finding out what kind of computer this is."},
+    {"stage": "Look around", "id": "T1033", "name": "System Owner/User Discovery", "re": "(^|[;&|]\\s*)(whoami|id|w|who|last)\\b", "why": "Checking which user they are and who else is on."},
+    {"stage": "Look around", "id": "T1087.001", "name": "Local Account Discovery", "re": "/etc/passwd", "why": "Listing every account on the machine."},
+    {"stage": "Look around", "id": "T1083", "name": "File and Directory Discovery", "re": "(^|[;&|]\\s*)(ls|find|tree|locate)\\b", "why": "Browsing files to see what is worth taking."},
+    {"stage": "Look around", "id": "T1057", "name": "Process Discovery", "re": "(^|[;&|]\\s*)(ps|top|htop)\\b", "why": "Seeing what programs are running."},
+    {"stage": "Look around", "id": "T1049", "name": "System Network Connections Discovery", "re": "(^|[;&|]\\s*)(netstat|ss|lsof)\\b", "why": "Seeing which ports are open."},
+    {"stage": "Look around", "id": "T1016", "name": "System Network Configuration Discovery", "re": "(^|[;&|]\\s*)(ifconfig|ip|route|arp)\\b", "why": "Learning the network so they can reach other machines."},
+    {"stage": "Steal logins", "id": "T1003.008", "name": "OS Credential Dumping: /etc/passwd and /etc/shadow", "re": "/etc/shadow", "why": "Grabbing password hashes to crack later."},
+    {"stage": "Steal logins", "id": "T1552.001", "name": "Unsecured Credentials: Credentials In Files", "re": "config\\.php|\\.env\\b|grep.*(pass|secret|key)|\\.aws/credentials", "why": "Hunting for passwords saved in plain text."},
+    {"stage": "Steal logins", "id": "T1552.003", "name": "Unsecured Credentials: Shell History", "re": "(cat|less|head|tail|grep)\\b.*_history", "why": "Reading old commands, which often contain passwords."},
+    {"stage": "Bring in tools", "id": "T1105", "name": "Ingress Tool Transfer", "re": "\\b(wget|curl|tftp|scp|ftpget)\\b", "why": "Downloading their own program onto the server."},
+    {"stage": "Bring in tools", "id": "T1222.002", "name": "Linux File Permissions Modification", "re": "\\bchmod\\b", "why": "Marking a file as runnable."},
+    {"stage": "Bring in tools", "id": "T1059.004", "name": "Unix Shell", "re": "(^|[;&|]\\s*)(\\./\\S+|(ba)?sh\\b|/tmp/\\S+)", "why": "Running the program or script they brought."},
+    {"stage": "Stay in", "id": "T1053.003", "name": "Scheduled Task: Cron", "re": "\\bcrontab\\b|/etc/cron", "why": "Scheduling something to restart itself."},
+    {"stage": "Stay in", "id": "T1098.004", "name": "SSH Authorized Keys", "re": "authorized_keys", "why": "Adding their own key so they can return without a password."},
+    {"stage": "Stay in", "id": "T1136.001", "name": "Create Local Account", "re": "\\b(useradd|adduser)\\b", "why": "Making a new user for themselves."},
+    {"stage": "Hide", "id": "T1070.003", "name": "Clear Command History", "re": "history\\s+-c|HISTFILE|(rm|>)\\s*\\S*_history", "why": "Erasing the list of what they typed."},
+    {"stage": "Hide", "id": "T1070.002", "name": "Clear Linux System Logs", "re": "(rm\\b.*|>\\s*)/var/log", "why": "Deleting the system's record of them."},
+    {"stage": "Do damage", "id": "T1496", "name": "Resource Hijacking", "re": "(^|[;&|]\\s*|nohup\\s+|sudo\\s+)(\\./|/tmp/)?(xmrig|minerd)|stratum\\+tcp|cryptonight", "why": "Using the server to mine cryptocurrency."},
+    {"stage": "Do damage", "id": "T1485", "name": "Data Destruction", "re": "\\brm\\s+-[a-z]*r[a-z]*\\b|\\bmkfs|\\bdd\\s+if=", "why": "Deleting or wrecking data."}
+  ]
+}
